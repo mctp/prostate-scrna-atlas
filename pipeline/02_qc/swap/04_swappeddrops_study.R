@@ -1,5 +1,5 @@
 # Code release header: removes barcode-swapped molecules from all samples of one study with DropletUtils swappedDrops (min.frac = 0.8).
-# Input: each sample's molecule_info.h5 and filtered matrix, listed in a sample table (placeholder folder). Methods: Raw sequencing processing.
+# Input: each sample's molecule_info.h5 and filtered matrix, listed in a sample table (placeholder folder). Methods: Quality control.
 # Cell QC on the cleaned counts: at least 250 genes and 500 UMIs, and under 20% mitochondrial UMIs. A sample needs at least 100 passing cells.
 # Output: cleaned counts of the Cell Ranger-called barcodes and a removal reason per cell. The released counts of these studies come from 03_recall_qc_classify.R.
 # swappedDrops (DropletUtils; Griffiths et al. 2018, Nat Commun 9:2667, doi:10.1038/s41467-018-05083-x) on ALL

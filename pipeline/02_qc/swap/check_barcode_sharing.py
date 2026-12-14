@@ -2,7 +2,7 @@
 # Input: a sample manifest (placeholder) and the filtered barcode list of each GEM well's Cell Ranger output.
 # Output: barcode_sharing_pairs.csv and barcode_sharing_summary.csv, in the script's folder.
 # Expected shared barcodes = nA x nB / W, with W the 10x whitelist size of the chemistry. The p value is the hypergeometric upper tail.
-# Excess sharing: at least 5-fold over expected and p < 1e-6. Pairs with different whitelists are not tested. Methods: Raw sequencing processing.
+# Excess sharing: at least 5-fold over expected and p < 1e-6. Pairs with different whitelists are not tested. Methods: Quality control.
 # In the run, pairs met both cutoffs only in the four barcode-swap studies. No tested pair of the other studies exceeded 4.7-fold.
 """Excess sharing of Cell Ranger-called cell barcodes between libraries (GEM wells) sequenced in the same study
 (the Strand lab studies P15/P16/P17 are tested together). Expected shared barcodes under independent draws = nA*nB/W (W = size of the 10x

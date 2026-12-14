@@ -1,4 +1,6 @@
 #!/usr/bin/env Rscript
+# Code release header: written by Yuping Zhang; computes cluster_cnv_score (cnv.burden in cnv_scores.csv) from pseudobulk_all_cells.rds.
+# Run for the article with R 4.4.0, edgeR 4.2.1, limma 3.60.4, DNAcopy 1.78.0, MASS 7.3-60.2, Matrix 1.7-0, Biostrings 2.72.1 and BSgenome.Hsapiens.UCSC.hg38 1.4.5. Methods: Copy-number inference.
 # =====================================================================================================================
 # Copy-number inference from luminal-cluster pseudobulks across multiple scRNA-seq studies          (version 2)
 # =====================================================================================================================

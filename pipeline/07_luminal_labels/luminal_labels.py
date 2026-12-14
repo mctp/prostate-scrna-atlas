@@ -6,7 +6,8 @@
 # It stopped when every cluster had at least 50 cells or the sample had one cluster.
 # Merging needs the counts, so the script takes cluster_id as given (each cell's own cluster is in cluster_before_merge).
 # The per-cluster ERG and ETV1 CPM, AR mRNA, AR and NEURO scores and NEURO means come from steps not included.
-# The CNV score comes from cnv_score.R and the co-detection share from ar_ne_codetection.R. Steps follow Table 3 of the article, and the cutoffs are unrounded.
+# The CNV score comes from 08_copy_number (03_pseudobulk_cnv_pipeline.R) and the co-detection share from ar_ne_codetection.R.
+# A cluster without a CNV score (pseudobulk under 30 cells or 50,000 UMIs) and without an ETS call is Unassigned. Steps follow Table 3 of the article, and the cutoffs are unrounded.
 """Usage: python luminal_labels.py luminal_cells_metadata.csv luminal_labels.csv"""
 import os
 import sys
@@ -16,7 +17,7 @@ import pandas as pd
 # ---- Cutoffs, each with its source. High = at or above the cutoff.
 ERG_CUT = 51.47405547702239            # ERG CPM: density minimum between the two highest distinct peaks, 550 clusters outside mCRPC samples
 ETV1_CUT = 37.18005452107064           # ETV1 CPM: the same, for ETV1 (used below the ERG cutoff)
-CNV_CUT = 0.0700420332754925           # CNV score: highest Youden index, 153 primary tumor clusters with an ETS call vs 169 reference clusters
+CNV_CUT = 0.054956675248253            # CNV score: highest Youden index, 153 primary tumor clusters with an ETS call vs the 166 clusters without one in normal and benign samples that have a CNV score
 AR_SCORE_OTSU = 0.01887588775341436    # mCRPC: Otsu cutoff over the 265 luminal clusters of mCRPC samples
 NEURO1_OTSU = 0.3230434458756568       # mCRPC: Otsu cutoff over the same clusters
 NEURO2_OTSU = 0.22973255556518346      # mCRPC: Otsu cutoff over the same clusters
@@ -46,7 +47,10 @@ def cmp(name, v, cut, dec, what):
 
 def label(u):
     """(luminal_subgroup, label_rule_step) of one luminal cluster."""
-    cnv, cnv_high = cmp("CNV", u["cnv"], CNV_CUT, 4, "cutoff")
+    if u["cnv"] is None:
+        cnv, cnv_high = "no CNV score", None
+    else:
+        cnv, cnv_high = cmp("CNV", u["cnv"], CNV_CUT, 4, "cutoff")
     if u["state"] != "mCRPC":  # ETS call first, then sample type and CNV
         erg, erg_high = cmp("ERG CPM", u["erg"], ERG_CUT, 1, "cutoff")
         if erg_high:
@@ -55,7 +59,11 @@ def label(u):
         if etv_high:
             return "ETV", f"{erg}; {etv}"
         low, high, word = NON_MCRPC[u["state"]]
+        if cnv_high is None:
+            return "Unassigned", f"{erg}; {etv}; {word}; {cnv}"
         return (high if cnv_high else low), f"{erg}; {etv}; {word}; {cnv}"
+    if cnv_high is None:
+        return "Unassigned", f"mCRPC; {cnv}"
     if not cnv_high:
         return "mCRPC, low CNV", f"mCRPC; {cnv}"
     ar, ar_high = cmp("AR mRNA", u["ar_mrna"], AR_MRNA_BASE, 3, "baseline")
@@ -99,9 +107,9 @@ def main(luminal_csv, out_csv):
         if state != "mCRPC" and state not in NON_MCRPC:
             sys.exit(f"{cid}: disease_state '{state}' is not in the rule")
         keys = MCRPC_KEYS if state == "mCRPC" else ("cnv", "erg", "etv1")
-        if any(r[COLS[k]] == "" for k in keys):
-            sys.exit(f"{cid}: an empty value among {[COLS[k] for k in keys]}")
-        rows[cid] = label(dict({k: float(r[COLS[k]]) for k in keys}, state=state))
+        if any(r[COLS[k]] == "" for k in keys if k != "cnv"):
+            sys.exit(f"{cid}: an empty value among {[COLS[k] for k in keys if k != 'cnv']}")
+        rows[cid] = label(dict({k: (None if (k == "cnv" and r[COLS[k]] == "") else float(r[COLS[k]])) for k in keys}, state=state))
     out = cells[["cell_id", "cluster_id"]].copy()
     out["luminal_subgroup"], out["label_rule_step"] = zip(*cells.cluster_id.map(rows))
     tmp = out_csv + ".tmp"
